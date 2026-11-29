@@ -10,7 +10,7 @@ repo        = "https://github.com/HuxerUI/Lib-PDF"
 [package.metadata.huxerui]
 library   = "HuxerUI::PDF"
 name      = "pdf"
-id        = "org.huxerui.pdf"
+id        = "org.huxerui.lib.pdf"
 namespace = "huxerui::pdf"
 
 [dependencies]
