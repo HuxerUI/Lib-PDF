@@ -54,7 +54,7 @@ Task<void> InspectPage(PdfSession session, int page, std::string query,
   }
   text = std::move(preview);
   auto found = co_await session.SearchAsync(page, query);
-  if (found.Succeeded()) { matches = found.Value().size(); notice = query.empty() ? "Ready" : "Search complete"; }
+  if (found.Succeeded()) { matches = found->size(); notice = query.empty() ? "Ready" : "Search complete"; }
   else { notice = found.Error().message; }
 }
 

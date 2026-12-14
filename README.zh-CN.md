@@ -79,7 +79,7 @@ FileReference 来源保留访问授权，应该保留构造后的 PdfSource，�
 tasks.Launch([session, notice]() -> Task<void> {
   auto found = co_await session.SearchAsync(0, "PDF", {.whole_word = true});
   notice = found.Succeeded()
-      ? std::to_string(found.Value().size()) + " matches"
+      ? std::to_string(found->size()) + " matches"
       : found.Error().message;
 });
 ```

@@ -109,7 +109,7 @@ Start from a UI event or lifecycle task, using `UseTaskScope()`:
 tasks.Launch([session, notice]() -> Task<void> {
   auto found = co_await session.SearchAsync(0, "HuxerUI", {.whole_word = true});
   notice = found.Succeeded()
-      ? std::to_string(found.Value().size()) + " matches"
+      ? std::to_string(found->size()) + " matches"
       : found.Error().message;
 });
 ```

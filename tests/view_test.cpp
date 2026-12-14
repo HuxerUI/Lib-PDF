@@ -119,9 +119,9 @@ int main() { return Run([] {
 
   controls->tasks.Launch(Probe(*active));
   Wait(ui, [] { return render_result.has_value(); });
-  CHECK(text_result->Succeeded() && text_result->Value().find("中文😀") != std::string::npos);
-  CHECK(search_result->Succeeded() && search_result->Value().size() == 3);
-  CHECK(render_result->Succeeded() && render_result->Value().width == 40 && render_result->Value().height == 30);
+  CHECK(text_result->Succeeded() && (*text_result)->find("中文😀") != std::string::npos);
+  CHECK(search_result->Succeeded() && (*search_result)->size() == 3);
+  CHECK(render_result->Succeeded() && (*render_result)->width == 40 && (*render_result)->height == 30);
   CHECK(active->Snapshot().output->page == 1 && active->Snapshot().output->zoom == 1.25F);
   CHECK(secondary->Snapshot().output->image == secondary_image);
   Throws<std::invalid_argument>([] { PDF_TEST_DISCARD(active->ReadTextAsync(-1)); });
