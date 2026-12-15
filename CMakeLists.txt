@@ -38,7 +38,11 @@ target_compile_options(huxerui_pdf PRIVATE
     "$<$<CXX_COMPILER_ID:MSVC>:/utf-8;/W4;/permissive->"
     "$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall;-Wextra;-Wpedantic>")
 if(HUXERUI_PDF_BUILD_VIEW)
-    target_link_libraries(huxerui_pdf PUBLIC HuxerUI::huxerui)
+    if(TARGET HuxerUI::huxerui_static)
+        target_link_libraries(huxerui_pdf PUBLIC HuxerUI::huxerui_static)
+    else()
+        target_link_libraries(huxerui_pdf PUBLIC HuxerUI::huxerui)
+    endif()
 endif()
 
 # Call this for each executable when using a shared PDFium SDK on Windows.
