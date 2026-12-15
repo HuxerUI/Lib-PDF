@@ -7,7 +7,6 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" LIB_PDF_VERSION LIMIT_COUNT 1
 string(STRIP "${LIB_PDF_VERSION}" LIB_PDF_VERSION)
 project(lib_pdf VERSION ${LIB_PDF_VERSION} LANGUAGES NONE)
 
-option(HUXERUI_PDF_BUILD_VIEW "Build HuxerUI PDF components" ON)
 option(HUXERUI_PDF_BUILD_TESTS "Build PDF tests" OFF)
 option(HUXERUI_PDF_BUILD_EXAMPLES "Build PDF preview" OFF)
 include("${CMAKE_CURRENT_SOURCE_DIR}/HuxerUIProject.cmake")
@@ -15,12 +14,12 @@ if(HUXERUI_PROJECT_PLAN_ONLY)
     return()
 endif()
 
-set(_pdf_sources src/document.cpp src/png.cpp src/version.cpp)
-if(HUXERUI_PDF_BUILD_VIEW)
-    huxerui_add_library(huxerui_pdf SOURCES src/pdf.cpp ${_pdf_sources})
-else()
-    add_library(huxerui_pdf STATIC ${_pdf_sources})
-endif()
+huxerui_add_library(huxerui_pdf
+    SOURCES
+        src/pdf.cpp
+        src/document.cpp
+        src/png.cpp
+        src/version.cpp)
 add_library(HuxerUI::PDF ALIAS huxerui_pdf)
 if(HUXERUI_LIBRARY_GRAPH_ONLY)
     return()
@@ -37,13 +36,6 @@ target_compile_definitions(huxerui_pdf PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN HUXE
 target_compile_options(huxerui_pdf PRIVATE
     "$<$<CXX_COMPILER_ID:MSVC>:/utf-8;/W4;/permissive->"
     "$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall;-Wextra;-Wpedantic>")
-if(HUXERUI_PDF_BUILD_VIEW)
-    if(TARGET HuxerUI::huxerui_static)
-        target_link_libraries(huxerui_pdf PUBLIC HuxerUI::huxerui_static)
-    else()
-        target_link_libraries(huxerui_pdf PUBLIC HuxerUI::huxerui)
-    endif()
-endif()
 
 # Call this for each executable when using a shared PDFium SDK on Windows.
 function(huxerui_pdf_copy_runtime target)
@@ -60,8 +52,5 @@ if(HUXERUI_PDF_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 if(HUXERUI_PDF_BUILD_EXAMPLES AND NOT TARGET example_pdf)
-    if(NOT HUXERUI_PDF_BUILD_VIEW)
-        message(FATAL_ERROR "The preview requires HUXERUI_PDF_BUILD_VIEW=ON")
-    endif()
     add_subdirectory(examples/preview)
 endif()

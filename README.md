@@ -180,16 +180,7 @@ cmake -S examples/preview -B build-demo -DHUXERUI_HOME=/path/to/HuxerUI
 cmake --build build-demo --config Release --target example_pdf --parallel
 ```
 
-Without UI dependencies:
-
-```sh
-cmake -S . -B build-core -DHUXERUI_PDF_BUILD_VIEW=OFF -DHUXERUI_PDF_BUILD_TESTS=ON
-cmake --build build-core --config Release --parallel
-ctest --test-dir build-core -C Release --output-on-failure
-```
-
-CI checks the document backend on Windows/Linux/macOS and Android/iOS Simulator,
-and the session/demo on Windows. Headless tests cover controlled updates, source reloads, typed async
+CI checks the document backend and UI components/demo against HuxerUI. Headless tests cover controlled updates, source reloads, typed async
 results, wrong-thread access, request replacement and unmount behavior, plus the
 demo's real packaged resources. Compiler-free project-plan/library-graph discovery
 does not download PDFium. Design references are recorded in
@@ -227,7 +218,7 @@ signing during packaging.
 To build offline:
 
 ```sh
-cmake -S . -B build-core -DHUXERUI_PDF_BUILD_VIEW=OFF \
+cmake -S . -B build -DHUXERUI_HOME=/path/to/HuxerUI \
   -DHUXERUI_PDF_FETCH_PDFIUM=OFF -DHUXERUI_PDF_PDFIUM_ROOT=/path/to/pdfium
 ```
 
