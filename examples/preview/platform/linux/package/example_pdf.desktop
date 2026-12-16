@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PDF Preview
+Exec=example_pdf
+Icon=example_pdf
+Categories=Utility;
+Terminal=false

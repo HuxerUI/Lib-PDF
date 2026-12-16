@@ -10,16 +10,16 @@ project(lib_pdf VERSION ${LIB_PDF_VERSION} LANGUAGES NONE)
 option(HUXERUI_PDF_BUILD_TESTS "Build PDF tests" OFF)
 option(HUXERUI_PDF_BUILD_EXAMPLES "Build PDF preview" OFF)
 include("${CMAKE_CURRENT_SOURCE_DIR}/HuxerUIProject.cmake")
-if(HUXERUI_PROJECT_PLAN_ONLY)
-    return()
-endif()
 
 huxerui_add_library(huxerui_pdf
     SOURCES
         src/pdf.cpp
         src/document.cpp
         src/png.cpp
-        src/version.cpp)
+        src/version.cpp
+    PUBLIC_INCLUDES
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:include>")
 add_library(HuxerUI::PDF ALIAS huxerui_pdf)
 if(HUXERUI_LIBRARY_GRAPH_ONLY)
     return()
@@ -28,9 +28,6 @@ endif()
 include(cmake/PDFium.cmake)
 set_target_properties(huxerui_pdf PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_compile_features(huxerui_pdf PUBLIC cxx_std_20)
-target_include_directories(huxerui_pdf PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-    "$<INSTALL_INTERFACE:include>")
 target_link_libraries(huxerui_pdf PRIVATE PDFium::PDFium)
 target_compile_definitions(huxerui_pdf PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN HUXERUI_PDF_VERSION="${PROJECT_VERSION}")
 target_compile_options(huxerui_pdf PRIVATE

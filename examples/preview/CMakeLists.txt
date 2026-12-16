@@ -7,39 +7,44 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" PDF_PREVIEW_VERSION LIM
 string(STRIP "${PDF_PREVIEW_VERSION}" PDF_PREVIEW_VERSION)
 project(example_pdf VERSION ${PDF_PREVIEW_VERSION} LANGUAGES NONE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/HuxerUIProject.cmake")
-if(HUXERUI_PROJECT_PLAN_ONLY)
-    return()
-endif()
 
 set(_pdf_demo_sources src/app.cpp)
-set(_pdf_demo_resource_args)
-if(NOT HUXERUI_LIBRARY_GRAPH_ONLY)
-    if(ANDROID AND HUXERUI_ANDROID_RESOURCE_OUTPUT_ROOT)
-        list(APPEND _pdf_demo_resource_args RESOURCE_OUTPUT_DIRECTORY
-            "${HUXERUI_ANDROID_RESOURCE_OUTPUT_ROOT}/${ANDROID_ABI}")
-    endif()
-    if(WIN32)
-        list(APPEND _pdf_demo_sources platform/windows/main.cpp)
-    elseif(APPLE AND NOT IOS)
-        list(APPEND _pdf_demo_sources platform/macos/main.cpp)
-    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        list(APPEND _pdf_demo_sources platform/linux/main.cpp)
-    elseif(ANDROID)
-        # MainActivity loads the application shared library declared by app.cpp.
-    elseif(IOS)
-        # The Xcode shell links the static application core declared by app.cpp.
-    else()
-        message(FATAL_ERROR "The PDF preview provides Windows, macOS, Linux, Android, and iOS entry points")
-    endif()
+if(WIN32)
+    file(GLOB APP_PLATFORM_SOURCE_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/*.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/*.cxx")
+    list(APPEND _pdf_demo_sources ${APP_PLATFORM_SOURCE_FILES})
+elseif(APPLE AND NOT IOS)
+    file(GLOB APP_PLATFORM_SOURCE_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/*.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/*.cxx")
+    list(APPEND _pdf_demo_sources ${APP_PLATFORM_SOURCE_FILES})
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    file(GLOB APP_PLATFORM_SOURCE_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/*.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/*.cxx")
+    list(APPEND _pdf_demo_sources ${APP_PLATFORM_SOURCE_FILES})
+elseif(ANDROID)
+    # MainActivity loads the application shared library declared by app.cpp.
+elseif(IOS)
+    # The Xcode shell links the static application core declared by app.cpp.
+elseif(NOT HUXERUI_LIBRARY_GRAPH_ONLY)
+    message(FATAL_ERROR "The PDF preview provides Windows, macOS, Linux, Android, and iOS entry points")
 endif()
 
 huxerui_add_app(example_pdf
     SOURCES ${_pdf_demo_sources}
-    RESOURCES resources
-    RESOURCE_NAMESPACE pdf_demo
-    ${_pdf_demo_resource_args}
     BUNDLE_NAME "PDF Preview"
     BUNDLE_IDENTIFIER "org.huxerui.lib.pdf.preview")
+huxerui_add_resources(example_pdf
+    ROOT resources
+    NAMESPACE pdf_demo)
+if(COMMAND huxerui_configure_project_app)
+    huxerui_configure_project_app(example_pdf)
+endif()
 if(TARGET HuxerUI::PDF)
     huxerui_use_library(example_pdf TARGET HuxerUI::PDF)
 else()
@@ -71,27 +76,10 @@ target_compile_definitions(example_pdf PRIVATE
 target_compile_options(example_pdf PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 target_include_directories(example_pdf PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 if(WIN32)
-    string(REPLACE "." "," _pdf_preview_version_commas "${PROJECT_VERSION}")
-    set(PDF_PREVIEW_VERSION_COMMAS "${_pdf_preview_version_commas}")
-    configure_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/version.rc.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/version.rc"
-        @ONLY)
-    configure_file(
-        "${HUXERUI_WINDOWS_MANIFEST_SOURCE}"
-        "${CMAKE_CURRENT_BINARY_DIR}/app.manifest"
-        @ONLY)
-    target_sources(example_pdf PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.manifest"
-        "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
     add_custom_command(TARGET example_pdf POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" "$<TARGET_FILE_DIR:example_pdf>/VERSION"
         VERBATIM)
-elseif(APPLE AND NOT IOS)
-    set_target_properties(example_pdf PROPERTIES
-        MACOSX_BUNDLE_INFO_PLIST "${HUXERUI_MACOS_INFO_PLIST}"
-        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_custom_command(TARGET example_pdf POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

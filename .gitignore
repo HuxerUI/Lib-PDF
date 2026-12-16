@@ -7,6 +7,7 @@
 gcm.cache/
 /dist/
 /.vs/
+/.agents/
 /.idea/
 /CMakeUserPresets.json
 /compile_commands.json
