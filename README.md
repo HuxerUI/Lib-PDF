@@ -14,6 +14,13 @@ used by Scave's Camera and Media libraries.
 - `ReadTextAsync`, `SearchAsync`, and `RenderAsync`: library-scheduled `Task<PdfResult<T>>` operations.
 - Independent synchronous document API when HuxerUI is not needed.
 
+## Showcase
+
+![A reader searches for coast, turns the pages of an illustrated travel journal and inspects the extracted text.](docs/showcase/travel-journal.webp)
+
+Open **Travel journal** in the [preview](examples/preview) and search for `coast`.
+The match count updates as you turn the pages. Select **Page text** to read the text alongside the artwork.
+
 ## Quick start
 
 ```cmake

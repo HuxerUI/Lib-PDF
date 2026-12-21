@@ -75,7 +75,7 @@ Task<void> ChooseDocument(std::shared_ptr<FilePicker> picker, State<PdfSource> s
 
 [[huxerui::composable]] View Workspace(State<bool> dark) {
   const bool compact = UseViewportClass() != ViewportClass::Expanded;
-  const float page_width = compact ? 330.0F : 570.0F;
+  const float page_width = compact ? 330.0F : 600.0F;
   auto source = UseState(PdfSource(pdf_demo::raw::guide_pdf));
   auto options = UseState(PdfOptions{.page_width = page_width});
   auto session = UsePdf(source, options);
@@ -115,10 +115,12 @@ Task<void> ChooseDocument(std::shared_ptr<FilePicker> picker, State<PdfSource> s
   const auto open_document = [=] {
     tasks.Launch(ChooseDocument(picker, source, options, page_width, name, choosing, notice));
   };
-  const auto load_sample = [=] {
-    source = PdfSource(pdf_demo::raw::guide_pdf);
+  const auto load_sample = [=](bool journal) {
+    source = journal ? PdfSource(pdf_demo::raw::atlas_pdf) : PdfSource(pdf_demo::raw::guide_pdf);
     options = PdfOptions{.page_width = page_width, .reload = options->reload + 1};
-    name = "HuxerUI PDF field guide.pdf";
+    name = journal ? "The Open Road.pdf" : "HuxerUI PDF field guide.pdf";
+    query = TextEditingValue::FromText(journal ? "" : "PDF");
+    show_text = false;
     applied_query = std::string{};
   };
   const auto toggle_theme = [dark] { dark = !dark; };
@@ -136,32 +138,28 @@ Task<void> ChooseDocument(std::shared_ptr<FilePicker> picker, State<PdfSource> s
   };
   View page_panel = make_page_panel();
   View details = Column{
-    Text("DOCUMENT", TextRole::Label).With(Foreground(theme.colors.primary)),
     Text(snapshot.metadata && !snapshot.metadata->title.empty() ? snapshot.metadata->title : name, TextRole::Title),
     Text(snapshot.metadata && !snapshot.metadata->author.empty() ? "By " + snapshot.metadata->author : "Author not specified"),
     Text(snapshot.metadata ? std::to_string(snapshot.metadata->pages) + " pages" : "No document loaded"),
     Text(snapshot.output ? std::to_string(static_cast<int>(snapshot.output->size.width)) + " x " +
         std::to_string(static_cast<int>(snapshot.output->size.height)) + " pt" : ""),
     Text("Rotation: " + std::to_string(static_cast<int>(intent.rotation) * 90) + "°"),
-    Text("SEARCH THIS PAGE", TextRole::Label).With(Foreground(theme.colors.primary)),
+    Divider(),
     TextField(query).Label("Find text").Placeholder("Search this page")
         .OnChanged([query](const TextEditingValue& value) { query = value; }).OnSubmitted(search).With(Enabled{ready}),
     Button("Search").OnClick(search).With(Enabled{ready}),
     Text(requested_query.empty() ? "Enter a query to find text." : std::to_string(matches) +
-        " matches for \"" + requested_query + "\" on this page."),
-    Text("Use the page controls to continue your search on another page.", TextRole::Label),
-  }.With(Spacing(14.0F), CrossAlign(CrossAxisAlignment::Stretch));
+        (matches == 1 ? " match" : " matches") + " for \"" + requested_query + "\" on this page."),
+  }.With(Spacing(8.0F), CrossAlign(CrossAxisAlignment::Stretch));
   View inspector = show_text ?
       SelectionArea(Text(page_text->empty() ? "No extractable text on this page." : page_text.Get())).Key("page-text-preview") : details;
-  View inspector_tabs = Row{
-      Button("Document").OnClick([show_text] { show_text = false; }),
-      Button("Page text").OnClick([show_text] { show_text = true; }),
-  }.With(Spacing(8.0F));
+  View inspector_tabs = SegmentedButton({"Document", "Page text"}, show_text ? 1 : 0)
+      .OnChanged([show_text](std::size_t index) { show_text = index == 1; });
   View inspector_panel = compact ?
       View(Column{inspector_tabs, std::move(inspector)}.With(Padding(18.0F), Spacing(18.0F),
           Background(theme.colors.surface), CornerRadius(12.0F), CrossAlign(CrossAxisAlignment::Stretch))) :
       View(Column{inspector_tabs, ScrollView(std::move(inspector)).With(Grow{}, ScrollBar{})}
-          .With(Frame{.width = 300.0F}, Padding(18.0F), Spacing(18.0F), Background(theme.colors.surface),
+          .With(Frame{.width = 302.0F}, Padding(18.0F), Spacing(18.0F), Background(theme.colors.surface),
               CornerRadius(12.0F), CrossAlign(CrossAxisAlignment::Stretch)));
 
   View unlock = needs_password ? View(Flow{
@@ -179,23 +177,27 @@ Task<void> ChooseDocument(std::shared_ptr<FilePicker> picker, State<PdfSource> s
   const std::string build_label = BuildLabel();
   View title_block = Column{
       Text(pdf_demo::strings::title, TextRole::Title),
-      Text(pdf_demo::strings::subtitle, TextRole::Label),
-      Text(build_label, TextRole::Label),
+      Text(name.Get(), TextRole::Label).With(Foreground(theme.colors.on_surface_variant)),
   }.With(Spacing(4.0F));
+  const auto tool = [&](StringVariant label) {
+    return Button(std::move(label)).With(Background(theme.colors.surface), Foreground(theme.colors.on_surface));
+  };
   View header = compact ?
       View(Column{
           std::move(title_block),
           Flow{
-              Button("Open PDF").OnClick(open_document).With(Enabled{!busy && picker->CanOpenFiles()}),
-              Button("Load sample").OnClick(load_sample).With(Enabled{!busy}),
-              Button(dark ? "Light theme" : "Dark theme").OnClick(toggle_theme),
+              Button("Open PDF").OnClick(open_document).With(Enabled{!busy && picker && picker->CanOpenFiles()}),
+              tool("Load sample").OnClick([=] { load_sample(false); }).With(Enabled{!busy}),
+              Button("Travel journal").OnClick([=] { load_sample(true); }).With(Enabled{!busy}),
+              tool(dark ? "Light theme" : "Dark theme").OnClick(toggle_theme),
           }.With(Spacing(8.0F), CrossAlign(CrossAxisAlignment::Center)),
       }.With(Spacing(12.0F), CrossAlign(CrossAxisAlignment::Stretch))) :
       View(Row{
           std::move(title_block).With(Grow{}),
-          Button("Open PDF").OnClick(open_document).With(Enabled{!busy && picker->CanOpenFiles()}),
-          Button("Load sample").OnClick(load_sample).With(Enabled{!busy}),
-          Button(dark ? "Light theme" : "Dark theme").OnClick(toggle_theme),
+          Button("Open PDF").OnClick(open_document).With(Enabled{!busy && picker && picker->CanOpenFiles()}),
+          tool("Load sample").OnClick([=] { load_sample(false); }).With(Enabled{!busy}),
+          Button("Travel journal").OnClick([=] { load_sample(true); }).With(Enabled{!busy}),
+          tool(dark ? "Light theme" : "Dark theme").OnClick(toggle_theme),
       }.With(Spacing(12.0F), CrossAlign(CrossAxisAlignment::Center)));
   View content = compact ?
       View(Column{std::move(page_panel), std::move(inspector_panel)}
@@ -205,42 +207,42 @@ Task<void> ChooseDocument(std::shared_ptr<FilePicker> picker, State<PdfSource> s
   std::vector<View> children{
     std::move(header),
     Flow{
-      Button("Previous").OnClick([=] { options.Update([](PdfOptions& next) { --next.page; }); })
+      tool("Previous").OnClick([=] { options.Update([](PdfOptions& next) { --next.page; }); })
           .With(Enabled{ready && intent.page > 0}),
       Text(snapshot.metadata ? "Page " + std::to_string(snapshot.output ? snapshot.output->page + 1 : 0) + " / " +
           std::to_string(snapshot.metadata->pages) : "Page - / -"),
-      Button("Next").OnClick([=] { options.Update([](PdfOptions& next) { ++next.page; }); })
+      tool("Next").OnClick([=] { options.Update([](PdfOptions& next) { ++next.page; }); })
           .With(Enabled{ready && snapshot.metadata && intent.page + 1 < snapshot.metadata->pages}),
-      Button("Zoom out").OnClick([=] { options.Update([](PdfOptions& next) { next.zoom = std::max(0.25F, next.zoom / 1.25F); }); })
+      tool("Zoom out").OnClick([=] { options.Update([](PdfOptions& next) { next.zoom = std::max(0.25F, next.zoom / 1.25F); }); })
           .With(Enabled{ready && intent.zoom > 0.25F}),
-      Button(std::to_string(static_cast<int>(intent.zoom * 100 + 0.5F)) + "%").OnClick([=] {
+      tool(std::to_string(static_cast<int>(intent.zoom * 100 + 0.5F)) + "%").OnClick([=] {
         options.Update([](PdfOptions& next) { next.zoom = 1; });
       }).With(Enabled{ready}),
-      Button("Zoom in").OnClick([=] { options.Update([](PdfOptions& next) { next.zoom = std::min(3.0F, next.zoom * 1.25F); }); })
+      tool("Zoom in").OnClick([=] { options.Update([](PdfOptions& next) { next.zoom = std::min(3.0F, next.zoom * 1.25F); }); })
           .With(Enabled{ready && intent.zoom < 3.0F}),
-      Button("Rotate 90°").OnClick([=] { options.Update([](PdfOptions& next) {
+      tool("Rotate 90°").OnClick([=] { options.Update([](PdfOptions& next) {
         next.rotation = static_cast<PageRotation>((static_cast<int>(next.rotation) + 1) % 4);
       }); }).With(Enabled{ready}),
-      Button(intent.annotations ? "Annotations: on" : "Annotations: off").OnClick([=] {
+      tool(intent.annotations ? "Annotations: on" : "Annotations: off").OnClick([=] {
         options.Update([](PdfOptions& next) { next.annotations = !next.annotations; });
       }).With(Enabled{ready}),
     }.With(Spacing(8.0F), CrossAlign(CrossAxisAlignment::Center)),
     std::move(unlock),
     std::move(content),
-    Text((busy ? "Working · " : "") + status + "  |  " + name.Get(), TextRole::Label),
+    Text((busy ? "Working · " : "") + status + "     /     " + build_label, TextRole::Label),
   };
   if (compact) {
       View body = Column{Views{children}}.With(Spacing(12.0F), CrossAlign(CrossAxisAlignment::Stretch));
       return View(ScrollView(std::move(body)).With(ScrollBar{}, Padding(16.0F), Background(theme.colors.background)));
   }
   return View(Column{std::move(children[0]), std::move(children[1]), std::move(children[2]),
-      std::move(children[3]), std::move(children[4])}.With(Padding(24.0F), Spacing(18.0F),
+      std::move(children[3]), std::move(children[4])}.With(Padding(20.0F), Spacing(14.0F),
       CrossAlign(CrossAxisAlignment::Stretch), Background(theme.colors.background)));
 }
 
 View App() {
   auto dark = UseState(false);
-  return MaterialTheme(dark ? MaterialDarkThemeSpec() : MaterialLightThemeSpec(), Scope([dark] { return Workspace(dark); }));
+  return Theme(dark ? MaterialDarkThemeDefinition() : ThemeDefinition{}, Scope([dark] { return Workspace(dark); }));
 }
 } // namespace
 
