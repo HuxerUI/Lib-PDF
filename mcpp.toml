@@ -14,7 +14,7 @@ id        = "org.huxerui.lib.pdf"
 namespace = "huxerui::pdf"
 
 [dependencies]
-huxerui.huxerui = "0.5.5"
+huxerui.huxerui = "0.9.0"
 compat.pdfium   = "8165"
 
 [targets.huxerui_pdf]
