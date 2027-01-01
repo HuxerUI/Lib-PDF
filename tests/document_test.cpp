@@ -41,6 +41,13 @@ int main() { return Run([] {
   const auto bitmap = doc.Render(0, {.width = 300});
   CHECK(bitmap.width == 300 && bitmap.height == 400);
   CHECK(bitmap.pixels.size() == 300U * 400U * 4U);
+  // The first line contains only black Helvetica text on a white background.
+  // Text extraction and the colored rectangles can succeed with missing glyphs.
+  int text_pixels = 0;
+  for (int y = 44; y < 65; ++y)
+    for (int x = 18; x < 260; ++x)
+      if (bitmap.pixels[(y * bitmap.width + x) * 4] < 128) ++text_pixels;
+  CHECK(text_pixels > 100);
   const auto offset = (350U * 300U + 20U) * 4U;
   CHECK(bitmap.pixels[offset] > 240 && bitmap.pixels[offset + 1] < 15 && bitmap.pixels[offset + 2] < 15);
   for (std::size_t i = 3; i < bitmap.pixels.size(); i += 4) CHECK(bitmap.pixels[i] == 255);

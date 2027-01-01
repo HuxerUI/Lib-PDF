@@ -156,6 +156,28 @@ Android ABI 尚未覆盖。
 离线可设置 `HUXERUI_PDF_FETCH_PDFIUM=OFF` 和 `HUXERUI_PDF_PDFIUM_ROOT=/path/to/pdfium`。
 发布应用时需部署 PDFium 动态库、资源包与完整许可证。支持范围和完整部署说明见 [英文文档](README.md)。
 
+### Linux 字体隔离
+
+固定版本的 Linux PDFium 导出了内置 FreeType，可能让 Pango 和 Cairo 误用这套实现，
+导致可变字体的不同字重显示相同。Linux x64 和 ARM64 的 CMake 构建使用 Python 3.6+
+标准库，在构建目录生成 `pdfium-runtime/libpdfium.so`，保留 `FPDF*`、`FORM_*`、
+`FSDK_*` 公共 API，将 FreeType、C++ 内存分配函数等私有定义改为 ELF 本地绑定。
+原 SDK 保持不变。
+
+HuxerUI 打包会自动找到该共享库。自定义打包请使用 `$<TARGET_FILE:PDFium::PDFium>`。
+重新构建并替换旧包中的原版动态库后，可以移除应用为此问题添加的 FreeType 优先链接选项。
+启用 `--as-needed` 时，两种加载顺序均可正常工作。
+
+通过 `HUXERUI_PDF_PDFIUM_ROOT` 提供相同 ELF 布局（GNU 哈希和 RELA 重定位）的共享 SDK
+也会执行隔离。自行提供 `PDFium::PDFium` 目标或使用其他构建系统时，请使用已隔离的 SDK。
+从源码构建 PDFium 时可在其动态库的最终链接阶段限制导出。
+
+`pdf.linux.exports` 检查导出集合和动态查找。`pdf.linux.fonts` 在两个独立进程中对比
+引入 Lib-PDF 前后 400、500、600 三种字重的 Pango/Cairo 渲染结果。优先使用可变字体
+Noto Sans CJK SC，其次为可变版 Noto Sans，两者均缺失时跳过像素对比。
+
+## 范围与许可
+
 本库为只读 PDF 扩展，不包含编辑、保存、表单交互、签名、OCR、页面文本选择、可点击链接和增量加载。
 demo 的提取文本面板可以选择与复制。库使用 MIT 许可，PDFium 及其依赖保留各自许可。
 设计依据见 [Scave 接口研究](docs/API-CONVENTIONS.zh-CN.md)。

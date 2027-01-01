@@ -110,7 +110,6 @@ endif()
 
 find_path(_pdf_include fpdfview.h PATHS "${_pdf_root}/include"
     NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
-add_library(PDFium::PDFium UNKNOWN IMPORTED GLOBAL)
 if(WIN32)
     find_library(_pdf_library NAMES pdfium.dll pdfium PATHS "${_pdf_root}/lib"
         NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
@@ -142,6 +141,27 @@ else()
             COMMAND_ERROR_IS_FATAL ANY)
         set(_pdf_library "${_pdf_local_library}")
     endif()
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND _pdf_library MATCHES "\\.so$"
+        AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_CXX_BYTE_ORDER STREQUAL "LITTLE_ENDIAN")
+    # A version script on the consumer cannot hide definitions in an already
+    # linked DSO. Link and package the same isolated copy, never the SDK input.
+    find_package(Python3 3.6 REQUIRED COMPONENTS Interpreter)
+    set(_pdf_sdk_library "${_pdf_library}")
+    set(_pdf_isolate "${CMAKE_CURRENT_LIST_DIR}/../scripts/isolate_pdfium.py")
+    set(_pdf_local_library "${CMAKE_CURRENT_BINARY_DIR}/pdfium-runtime/libpdfium.so")
+    add_custom_command(OUTPUT "${_pdf_local_library}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/pdfium-runtime"
+        COMMAND "${Python3_EXECUTABLE}" "${_pdf_isolate}" "${_pdf_library}" "${_pdf_local_library}"
+        DEPENDS "${_pdf_library}" "${_pdf_isolate}"
+        COMMENT "Isolating private Linux PDFium symbols"
+        VERBATIM)
+    add_custom_target(huxerui_pdfium_runtime DEPENDS "${_pdf_local_library}")
+    add_library(PDFium::PDFium SHARED IMPORTED GLOBAL)
+    add_dependencies(PDFium::PDFium huxerui_pdfium_runtime)
+    set(_pdf_library "${_pdf_local_library}")
+else()
+    add_library(PDFium::PDFium UNKNOWN IMPORTED GLOBAL)
 endif()
 set_target_properties(PDFium::PDFium PROPERTIES
     IMPORTED_LOCATION "${_pdf_library}"
