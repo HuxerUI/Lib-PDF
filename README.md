@@ -203,6 +203,34 @@ arm64 device plus arm64/x86_64 Simulator. Other architectures, musl, Android
 32-bit ABIs, and Web require a matching, independently built SDK or an existing
 `PDFium::PDFium` CMake target.
 
+### Linux font isolation
+
+The pinned Linux SDK exports its bundled FreeType. ELF symbol lookup can then
+route Pango and Cairo calls to PDFium and collapse variable font weights.
+On little-endian Linux x64 and ARM64, CMake uses Python 3.6+ (standard library)
+to prepare `pdfium-runtime/libpdfium.so` in the build tree. The copy keeps
+the `FPDF*`, `FORM_*` and `FSDK_*` API global and binds private definitions
+locally, including FreeType and the bundled C++ allocation operators.
+The SDK files stay unchanged.
+
+HuxerUI packaging discovers the shared target automatically. Custom packaging
+should ship `$<TARGET_FILE:PDFium::PDFium>`. Rebuild and replace any previously
+packaged SDK copy before removing application-level FreeType link-order
+workarounds. The fix works with `--as-needed` in either load order.
+
+The same step runs for a shared SDK supplied via `HUXERUI_PDF_PDFIUM_ROOT`
+with the pinned ELF layout (GNU hash and RELA relocations). If you provide
+your own `PDFium::PDFium` target or use a separate build system, supply an
+isolated SDK. When building PDFium from source, restrict exports at its final
+shared-library link.
+
+With tests enabled, `pdf.linux.exports` checks the staged public API.
+`pdf.linux.fonts` compares Pango/Cairo rendering in separate processes with
+and without Lib-PDF. It uses variable Noto Sans CJK SC or falls back to
+variable Noto Sans. The pixel check skips when neither is installed.
+
+### Other platforms and offline builds
+
 The mobile workflow builds the document backend for Android arm64-v8a/x86_64 and
 the iOS Simulator, then runs the document tests on an Android x86_64 emulator and
 an iOS Simulator. The release workflow publishes versioned packages for Windows
